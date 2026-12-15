@@ -9,6 +9,8 @@ import {
   CloudOff,
   Download,
   Edit3,
+  FileSpreadsheet,
+  FileText,
   LayoutDashboard,
   Plus,
   Receipt,
@@ -41,6 +43,7 @@ import {
   sortBillsForSplit,
   undoDailySale,
 } from './lib/engine'
+import { downloadPaymentReportCsv, downloadPaymentReportPdf } from './lib/export'
 import { createDemoState, createEmptyState, loadAppState, saveAppState } from './lib/storage'
 import {
   fetchCloudState,
@@ -85,6 +88,7 @@ export default function App() {
   const [editingBill, setEditingBill] = useState<Bill | null>(null)
   const [logSaleOpen, setLogSaleOpen] = useState(false)
   const [recentSale, setRecentSale] = useState<SaleLog | null>(null)
+  const [exportingPdf, setExportingPdf] = useState(false)
 
   const hasLoadedCloudRef = useRef(false)
   const skipNextPushRef = useRef(false)
@@ -305,6 +309,20 @@ export default function App() {
     a.download = `bilsplit-backup-${state.monthKey}.json`
     a.click()
     URL.revokeObjectURL(url)
+  }
+
+  const handleExportCsv = () => {
+    downloadPaymentReportCsv(state)
+  }
+
+  const handleExportPdf = async () => {
+    if (exportingPdf) return
+    setExportingPdf(true)
+    try {
+      await downloadPaymentReportPdf(state)
+    } finally {
+      setExportingPdf(false)
+    }
   }
 
   const handleImportJson = (file: File) => {
@@ -536,7 +554,26 @@ export default function App() {
                     Ordered by priority (Urgent &rarr; High &rarr; Medium &rarr; Low) and due date
                   </p>
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportCsv}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                    title="Export payment report as CSV"
+                  >
+                    <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                    CSV
+                  </button>
+                  <button
+                    type="button"
+                    onClick={handleExportPdf}
+                    disabled={exportingPdf}
+                    className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                    title="Export payment report as PDF"
+                  >
+                    <FileText className="h-3.5 w-3.5 text-rose-600" />
+                    {exportingPdf ? 'Exporting...' : 'PDF'}
+                  </button>
                   <button
                     type="button"
                     onClick={() => {
@@ -696,6 +733,23 @@ export default function App() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-600" />
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                >
+                  <FileText className="h-3.5 w-3.5 text-rose-600" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export PDF'}
+                </button>
+                <button
+                  type="button"
                   onClick={handleStartNewMonth}
                   className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
                 >
@@ -845,14 +899,33 @@ export default function App() {
                   Every logged sale automatically splits into unpaid bills and your net cash buffer.
                 </p>
               </div>
-              <button
-                type="button"
-                onClick={() => setLogSaleOpen(true)}
-                className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
-              >
-                <Plus className="h-4 w-4" />
-                Log Daily Sale
-              </button>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4 text-emerald-600" />
+                  Export CSV
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3.5 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-60 cursor-pointer"
+                >
+                  <FileText className="h-4 w-4 text-rose-600" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export PDF'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setLogSaleOpen(true)}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+                >
+                  <Plus className="h-4 w-4" />
+                  Log Daily Sale
+                </button>
+              </div>
             </div>
 
             {state.sales.length === 0 ? (
@@ -1083,10 +1156,34 @@ export default function App() {
               </div>
             </div>
 
-            {/* Data Management */}
+            {/* Data Management & Reports */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-4">
-              <h3 className="text-base font-bold text-slate-900">Data &amp; Backup</h3>
+              <div>
+                <h3 className="text-base font-bold text-slate-900">Payment Reports &amp; Backup</h3>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Export your monthly bills, payment statuses, and daily sales auto-split ledger for review or bookkeeping.
+                </p>
+              </div>
               <div className="flex flex-wrap gap-2.5">
+                <button
+                  type="button"
+                  onClick={handleExportCsv}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-emerald-700 cursor-pointer"
+                >
+                  <FileSpreadsheet className="h-4 w-4" />
+                  Export Payment Report (CSV)
+                </button>
+                <button
+                  type="button"
+                  onClick={handleExportPdf}
+                  disabled={exportingPdf}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white shadow-xs hover:bg-slate-800 disabled:opacity-60 cursor-pointer"
+                >
+                  <FileText className="h-4 w-4" />
+                  {exportingPdf ? 'Generating PDF...' : 'Export Payment Report (PDF)'}
+                </button>
+              </div>
+              <div className="flex flex-wrap gap-2.5 border-t border-slate-100 pt-4">
                 <button
                   type="button"
                   onClick={handleExportJson}
