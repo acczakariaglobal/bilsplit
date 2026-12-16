@@ -30,6 +30,7 @@ import {
 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { BillModal } from './components/BillModal'
+import { HealthyAllocationAdvisor } from './components/HealthyAllocationAdvisor'
 import { LogSaleModal } from './components/LogSaleModal'
 import { PostSaleSummaryModal } from './components/PostSaleSummaryModal'
 import { ReminderBanner } from './components/ReminderBanner'
@@ -1226,6 +1227,19 @@ export default function App() {
                 />
               </div>
             </div>
+
+            {/* Healthy Category Allocation Guide */}
+            <HealthyAllocationAdvisor
+              bills={state.bills}
+              currentSplitPercent={state.settings.billAllocationPercent}
+              loggedMonthlySales={metrics.totalSales}
+              onApplySplitPercent={(pct) =>
+                setState((prev) => ({
+                  ...prev,
+                  settings: { ...prev.settings, billAllocationPercent: pct },
+                }))
+              }
+            />
 
             {/* Supabase Cloud Workspace */}
             <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-2xs space-y-3 dark:border-slate-800 dark:bg-slate-900">
